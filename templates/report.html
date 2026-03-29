@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPI幽灵患者检测报告 - {{ report_date }}</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+        }
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        .header .subtitle {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a73e8;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e8f0fe;
+        }
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1a73e8;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 4px;
+        }
+        .stat-card.warning .stat-value { color: #f9a825; }
+        .stat-card.danger .stat-value { color: #d32f2f; }
+        .stat-card.success .stat-value { color: #388e3c; }
+        /* Charts */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+        /* Tables */
+        .table-wrapper {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e8f0fe;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #1a73e8;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+        /* Tags */
+        .tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .tag-merge { background: #e8f5e9; color: #388e3c; }
+        .tag-split { background: #fff3e0; color: #e65100; }
+        .tag-review { background: #fff8e1; color: #f9a825; }
+        .tag-excluded { background: #f5f5f5; color: #9e9e9e; }
+        .tag-danger { background: #ffebee; color: #c62828; }
+        .tag-info { background: #e3f2fd; color: #1565c0; }
+        /* Expandable Details */
+        .detail-item {
+            margin-bottom: 16px;
+            border: 1px solid #e8f0fe;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .detail-header {
+            background: #f8f9fa;
+            padding: 12px 16px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+        .detail-header:hover {
+            background: #e8f0fe;
+        }
+        .detail-content {
+            padding: 16px;
+            display: none;
+            background: white;
+        }
+        .detail-content.show {
+            display: block;
+        }
+        .detail-arrow {
+            transition: transform 0.2s;
+        }
+        .detail-arrow.open {
+            transform: rotate(180deg);
+        }
+        /* Progress bars */
+        .progress-bar {
+            height: 8px;
+            background: #e8f0fe;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+        .progress-fill.blue { background: #1a73e8; }
+        .progress-fill.green { background: #388e3c; }
+        .progress-fill.yellow { background: #f9a825; }
+        .progress-fill.red { background: #d32f2f; }
+        /* Grid layouts */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .two-col { grid-template-columns: 1fr; }
+        }
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 12px;
+        }
+        /* Completeness bars */
+        .completeness-item {
+            margin-bottom: 12px;
+        }
+        .completeness-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        .completeness-value {
+            font-weight: 600;
+        }
+        /* Rule stats */
+        .rule-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+        .rule-stat .count {
+            font-weight: 600;
+            color: #d32f2f;
+        }
+        /* Section divider */
+        .section-divider {
+            height: 1px;
+            background: #e8f0fe;
+            margin: 24px 0;
+        }
+        /* Scrollable table container */
+        .table-scroll {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🏥 MPI幽灵患者检测报告</h1>
+            <div class="subtitle">生成时间: {{ report_date }} | 数据来源: {{ data_source }}</div>
+        </div>
+
+        <!-- Data Overview Section -->
+        <div class="card">
+            <h2 class="card-title">📊 数据概览</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.total_records }}</div>
+                    <div class="stat-label">总记录数</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-value">{{ stats.valid_records }}</div>
+                    <div class="stat-label">有效记录</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-value">{{ stats.invalid_records }}</div>
+                    <div class="stat-label">无效记录</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.overall_completeness }}%</div>
+                    <div class="stat-label">整体完整率</div>
+                </div>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <h3 style="margin-bottom: 12px; color: #666;">字段完整率</h3>
+            {% for field, completeness in field_completeness.items() %}
+            <div class="completeness-item">
+                <div class="completeness-header">
+                    <span>{{ field }}</span>
+                    <span class="completeness-value">{{ (completeness * 100)|round(1) }}%</span>
+                </div>
+                <div class="progress-bar">
+                    {% if completeness >= 0.8 %}
+                    <div class="progress-fill green" style="width: {{ completeness * 100 }}%"></div>
+                    {% elif completeness >= 0.5 %}
+                    <div class="progress-fill yellow" style="width: {{ completeness * 100 }}%"></div>
+                    {% else %}
+                    <div class="progress-fill red" style="width: {{ completeness * 100 }}%"></div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Clustering Analysis Section -->
+        <div class="card">
+            <h2 class="card-title">🔍 聚类分析</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">{{ cluster_stats.total_clusters }}</div>
+                    <div class="stat-label">聚类总数</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-value">{{ cluster_stats.singleton_clusters }}</div>
+                    <div class="stat-label">单例聚类</div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="stat-value">{{ cluster_stats.non_singleton_clusters }}</div>
+                    <div class="stat-label">疑似重复聚类</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ cluster_stats.max_cluster_size }}</div>
+                    <div class="stat-label">最大聚类规模</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="clusterChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Suggestions Section -->
+        <div class="card">
+            <h2 class="card-title">📋 合并/拆分建议</h2>
+            <div class="stats-grid">
+                <div class="stat-card success">
+                    <div class="stat-value">{{ suggestion_stats.merge_count }}</div>
+                    <div class="stat-label">建议合并</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-value">{{ suggestion_stats.split_count }}</div>
+                    <div class="stat-label">建议拆分</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ suggestion_stats.review_count }}</div>
+                    <div class="stat-label">需要人工复核</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ suggestion_stats.excluded_count }}</div>
+                    <div class="stat-label">已排除</div>
+                </div>
+            </div>
+
+            {% if high_confidence_merges > 0 %}
+            <div style="background: #e8f5e9; padding: 16px; border-radius: 8px; margin-top: 16px;">
+                <strong style="color: #388e3c;">⚡ 高置信合并 ({{ high_confidence_merges }} 对)</strong>
+                <p style="margin-top: 8px; color: #666; font-size: 14px;">
+                    以下记录对相似度超过 95%，建议自动合并。
+                </p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Ghost Records List -->
+        {% if suggestions %}
+        <div class="card">
+            <h2 class="card-title">👻 疑似幽灵记录详情</h2>
+            <p style="color: #666; margin-bottom: 16px; font-size: 14px;">
+                点击每条记录展开详情，共 {{ suggestions|length }} 条疑似问题记录
+            </p>
+
+            <div class="table-scroll">
+                {% for suggestion in suggestions %}
+                <div class="detail-item">
+                    <div class="detail-header" onclick="toggleDetail('detail-{{ loop.index }}')">
+                        <div>
+                            <strong>{{ suggestion.record_id_1 }}</strong> ↔ <strong>{{ suggestion.record_id_2 }}</strong>
+                            <span class="tag tag-{{ suggestion.suggestion_type }}">
+                                {% if suggestion.suggestion_type == 'merge' %}建议合并
+                                {% elif suggestion.suggestion_type == 'split' %}建议拆分
+                                {% elif suggestion.suggestion_type == 'review' %}需人工复核
+                                {% else %}已排除{% endif %}
+                            </span>
+                            <span class="tag tag-info" style="margin-left: 8px;">
+                                置信度: {{ (suggestion.confidence * 100)|round(1) }}%
+                            </span>
+                        </div>
+                        <span class="detail-arrow" id="arrow-{{ loop.index }}">▼</span>
+                    </div>
+                    <div class="detail-content" id="detail-{{ loop.index }}">
+                        <table>
+                            <tr>
+                                <td style="width: 150px; color: #666;">MinHash相似度</td>
+                                <td>{{ (suggestion.minhash_similarity * 100)|round(2) }}%</td>
+                            </tr>
+                            <tr>
+                                <td style="width: 150px; color: #666;">特征相似度</td>
+                                <td>{{ (suggestion.feature_similarity * 100)|round(2) }}%</td>
+                            </tr>
+                            <tr>
+                                <td style="width: 150px; color: #666;">综合相似度</td>
+                                <td>{{ (suggestion.final_similarity * 100)|round(2) }}%</td>
+                            </tr>
+                            <tr>
+                                <td style="width: 150px; color: #666;">建议理由</td>
+                                <td>{{ suggestion.reason }}</td>
+                            </tr>
+                            {% if suggestion.rule_hits %}
+                            <tr>
+                                <td style="width: 150px; color: #666;">规则命中</td>
+                                <td>
+                                    {% for hit in suggestion.rule_hits %}
+                                    <span class="tag tag-danger" style="margin-right: 4px; margin-bottom: 4px;">
+                                        {{ hit.rule_type }}: {{ hit.message }}
+                                    </span>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                            {% endif %}
+                            <tr>
+                                <td style="width: 150px; color: #666;">聚类ID</td>
+                                <td>{{ suggestion.cluster_id }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Rule Hit Statistics -->
+        <div class="card">
+            <h2 class="card-title">⚙️ 规则命中统计</h2>
+            {% if rule_stats %}
+            <div class="two-col">
+                <div>
+                    <h3 style="margin-bottom: 12px; color: #666;">硬规则过滤</h3>
+                    {% for stat in rule_stats %}
+                    <div class="rule-stat">
+                        <span>{{ stat.rule_type }}</span>
+                        <span class="count">{{ stat.count }} 条</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <p style="color: #666; text-align: center; padding: 20px;">
+                暂无规则命中记录
+            </p>
+            {% endif %}
+        </div>
+
+        <!-- Expected Effect -->
+        <div class="card">
+            <h2 class="card-title">📈 执行建议后预期效果</h2>
+            <div class="stats-grid">
+                <div class="stat-card success">
+                    <div class="stat-value">-{{ expected_effect.duplicate_ids }} 个</div>
+                    <div class="stat-label">重复ID将被合并</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-value">+{{ expected_effect.split_ids }} 个</div>
+                    <div class="stat-label">错误合并将被拆分</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ expected_effect.data_integrity }}%</div>
+                    <div class="stat-label">数据完整率提升</div>
+                </div>
+            </div>
+
+            <div style="background: #e8f5e9; padding: 16px; border-radius: 8px; margin-top: 16px;">
+                <h4 style="color: #388e3c; margin-bottom: 8px;">💡 建议操作步骤</h4>
+                <ol style="color: #666; font-size: 14px; padding-left: 20px;">
+                    <li style="margin-bottom: 4px;">首先处理高置信度合并建议（绿色标签）</li>
+                    <li style="margin-bottom: 4px;">然后逐一审核中置信度建议（黄色标签）</li>
+                    <li style="margin-bottom: 4px;">最后确认需要拆分的记录对</li>
+                    <li>执行前建议先备份原始数据</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>由 MPI幽灵患者检测器 自动生成 | 报告仅供辅助参考，最终决策需人工确认</p>
+        </div>
+    </div>
+
+    <script>
+        // Cluster size distribution chart
+        const clusterCtx = document.getElementById('clusterChart').getContext('2d');
+        const clusterSizes = {{ cluster_size_distribution | tojson }};
+
+        // Prepare data for histogram
+        const labels = [];
+        const data = [];
+        for (let i = 1; i <= Math.min(clusterSizes.length, 10); i++) {
+            labels.push(i === 10 ? '10+' : i + '条');
+            data.push(clusterSizes[i - 1] || 0);
+        }
+
+        new Chart(clusterCtx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '聚类数量',
+                    data: data,
+                    backgroundColor: 'rgba(26, 115, 232, 0.7)',
+                    borderColor: 'rgba(26, 115, 232, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    title: {
+                        display: true,
+                        text: '聚类规模分布（每个聚类包含的记录数）',
+                        font: { size: 14 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: '聚类数量'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '聚类规模（记录数）'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Toggle detail visibility
+        function toggleDetail(id) {
+            const content = document.getElementById(id);
+            const arrow = document.getElementById('arrow-' + id.split('-')[1]);
+
+            if (content.classList.contains('show')) {
+                content.classList.remove('show');
+                arrow.classList.remove('open');
+            } else {
+                content.classList.add('show');
+                arrow.classList.add('open');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# OpenAI API配置（可选，用于LLM辅助判断）
+OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_API_BASE=https://api.openai.com/v1
+
+# 阿里云DashScope API配置（可选，用于LLM辅助判断）
+DASHSCOPE_API_KEY=your_dashscope_api_key_here
+DASHSCOPE_API_BASE=https://dashscope.aliyuncs.com/api/v1
+
+# 日志级别（INFO/DEBUG/WARNING/ERROR）
+LOG_LEVEL=INFO
+
+# LLM提供商选择（openai/dashscope）
+LLM_PROVIDER=dashscope
+
+# LLM模型配置
+OPENAI_MODEL=gpt-4o-mini
+DASHSCOPE_MODEL=qwen-plus

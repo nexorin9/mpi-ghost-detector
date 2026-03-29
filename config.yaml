@@ -1,0 +1,15 @@
+# MPI幽灵患者检测器 CLI 配置文件
+# 此文件为可选配置，通过 --config 参数指定
+
+# CLI 显示配置
+showProgress: true      # 是否显示进度条
+colorOutput: true       # 是否使用彩色输出
+tableStyle: rounded     # 表格样式: rounded, simple, double
+
+# 默认参数
+defaultThreshold: 0.5   # 默认LSH相似度阈值
+defaultOutputFormat: table  # 默认输出格式: table, json
+
+# 日志配置
+verbose: false          # 默认verbose模式
+quiet: false            # 默认quiet模式

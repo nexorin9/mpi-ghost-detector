@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mpi-ghost-detector"
+version = "0.1.0"
+description = "MPI幽灵患者检测器 - 使用LSH模糊匹配算法对医院主索引进行聚类去重"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [
+    {name = "Hospital IT Team"}
+]
+keywords = ["hospital", "mpi", "patient-matching", "lsh", "record-linkage"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Healthcare Industry",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+]
+
+dependencies = [
+    "recordlinkage>=0.16",
+    "datasketch>=1.6.4",
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    "jinja2>=3.1.0",
+    "python-dotenv>=1.0.0",
+    "openpyxl>=3.1.0",
+    "xlrd>=2.0.1",
+    "pyyaml>=6.0",
+    "levenshtein>=0.21.0",
+    "jellyfish>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+]
+
+[project.scripts]
+mpi-ghost-detect = "src.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.black]
+line-length = 100
+target-version = ["py39", "py310", "py311"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
